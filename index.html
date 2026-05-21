@@ -546,30 +546,6 @@
       align-items: flex-end;
     }
 
-    #speech {
-      position: fixed;
-      bottom: 130px;
-      right: 148px;
-      background: #fff;
-      border: 3px solid var(--p);
-      border-radius: 18px 18px 4px 18px;
-      padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--tx);
-      max-width: 190px;
-      text-align: right;
-      box-shadow: 0 4px 12px rgba(200, 159, 232, .3);
-      animation: bubIn .3s ease;
-      line-height: 1.4;
-      z-index: 50;
-      pointer-events: none;
-    }
-
-    @keyframes bubIn {
-      from { transform: scale(.8); opacity: 0; }
-      to   { transform: scale(1);  opacity: 1; }
-    }
 
     .uni-img {
       animation: sway 3s ease-in-out infinite;
@@ -629,8 +605,7 @@
 
   </div><!-- #game -->
 
-  <!-- Balão de fala do unicórnio -->
-  <div id="speech">Bem-vinda! Vamos aprender! 🌟</div>
+
 
   <!-- Unicórnio guia (SVG flat pastel) -->
   <div id="uni-guide">
@@ -863,11 +838,6 @@
     }
 
     function setSpeech(msg) {
-      const el = document.getElementById('speech');
-      el.style.animation = 'none';
-      el.offsetHeight;              // força reflow para reiniciar animação
-      el.style.animation = '';
-      el.textContent = msg;
       speak(msg);
     }
 
