@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Números Mágicos 🦄</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* ── Variáveis ──────────────────────────────────────── */
+    :root {
+      --bg:  #FAF5FF;
+      --p:   #C89FE8;  /* lilás médio  */
+      --s:   #FFB8D9;  /* rosa pastel  */
+      --t:   #B8F0DC;  /* menta        */
+      --g:   #FFD700;  /* dourado      */
+      --tx:  #4A2880;  /* texto roxo   */
+      --err: #FF8FAB;
+    }
+
+    /* ── Reset ──────────────────────────────────────────── */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ── Base ───────────────────────────────────────────── */
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    /* ── Partículas de fundo ────────────────────────────── */
+    #particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .par {
+      position: absolute;
+      border-radius: 50%;
+      animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp {
+      0%   { transform: translateY(110vh) rotate(0deg);   opacity: 0;  }
+      10%  { opacity: .3; }
+      90%  { opacity: .3; }
+      100% { transform: translateY(-60px) rotate(540deg); opacity: 0;  }
+    }
+
+    /* ── Container do jogo ──────────────────────────────── */
+    #game {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 1;
+    }
+
+    /* ── HUD (estrelas, progresso, corações) ────────────── */
+    #hud {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(250, 245, 255, .9);
+      backdrop-filter: blur(8px);
+    }
+
+    .stars-d,
+    .hearts-d {
+      display: flex;
+      gap: 3px;
+      font-size: 22px;
+      min-width: 80px;
+    }
+
+    .hearts-d {
+      justify-content: flex-end;
+    }
+
+    .prog-wrap {
+      flex: 1;
+      margin: 0 10px;
+      height: 12px;
+      background: #E8D5FF;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    #prog-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--p), var(--s));
+      border-radius: 99px;
+      transition: width .5s ease;
+      width: 0;
+    }
+
+    /* ── Telas ──────────────────────────────────────────── */
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      flex: 1;
+      padding: 20px 20px 170px;
+      text-align: center;
+      gap: 18px;
+      min-height: calc(100vh - 52px);
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* ── Tipografia ─────────────────────────────────────── */
+    .title-big {
+      font-size: 46px;
+      font-weight: 900;
+      color: var(--tx);
+      text-shadow: 3px 3px 0 rgba(200, 159, 232, .4);
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      font-size: 22px;
+      color: var(--p);
+      font-weight: 700;
+    }
+
+    .sec-title {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--tx);
+    }
+
+    .instr {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--tx);
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    /* ── Botões gerais ──────────────────────────────────── */
+    .btn-main {
+      background: linear-gradient(135deg, var(--p), var(--s));
+      color: #fff;
+      border: none;
+      border-radius: 30px;
+      padding: 16px 38px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 28px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(200, 159, 232, .5);
+      transition: transform .15s;
+    }
+
+    .btn-main:active {
+      transform: scale(.95);
+    }
+
+    .btn-back {
+      background: rgba(200, 159, 232, .2);
+      border: none;
+      border-radius: 20px;
+      padding: 8px 18px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--tx);
+      cursor: pointer;
+      align-self: flex-start;
+    }
+
+    /* ── Tela: Seleção de número ────────────────────────── */
+    .num-buttons {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .num-btn {
+      width: 110px;
+      height: 130px;
+      border-radius: 24px;
+      border: none;
+      background: linear-gradient(135deg, #EDD5FF, #FFD5EE);
+      color: var(--tx);
+      font-family: 'Nunito', sans-serif;
+      font-size: 70px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(200, 159, 232, .4);
+      transition: transform .15s;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .num-btn.unlocked::after {
+      content: '⭐';
+      font-size: 18px;
+      position: absolute;
+      bottom: 8px;
+    }
+
+    .num-btn:active {
+      transform: scale(.93);
+    }
+
+    /* ── Área de atividade ──────────────────────────────── */
+    #act-area {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      flex: 1;
+    }
+
+    /* ── Modo: Reconhecer ───────────────────────────────── */
+    .opts-grid {
+      display: flex;
+      gap: 18px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .opt-btn {
+      width: 108px;
+      height: 128px;
+      border-radius: 20px;
+      border: 4px solid var(--p);
+      background: #fff;
+      color: var(--tx);
+      font-family: 'Nunito', sans-serif;
+      font-size: 80px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform .15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .opt-btn:active        { transform: scale(.93); }
+    .opt-btn.correct       { background: linear-gradient(135deg, var(--t), #D4F5C0); border-color: #5AC888; }
+    .opt-btn.wrong         { border-color: var(--err); background: #FFE8EE; }
+
+    /* ── Modo: Reconhecer ──────────────────────────────── */
+    .recognize-model {
+      font-family: 'Nunito', sans-serif;
+      font-size: 130px;
+      font-weight: 900;
+      color: var(--tx);
+      background: linear-gradient(135deg, #fff, #F5EEFF);
+      border: 5px solid var(--p);
+      border-radius: 28px;
+      width: 160px;
+      height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 4px;
+      box-shadow: 0 4px 16px #C89FE840;
+      animation: pulseGlow 2s infinite;
+    }
+    .recognize-arrow {
+      text-align: center;
+      font-size: 22px;
+      color: var(--tx);
+      margin-bottom: 14px;
+      opacity: .75;
+    }
+
+    /* ── Modo: Contar ───────────────────────────────────── */
+    .count-opts {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .cnt-btn {
+      width: 90px;
+      height: 90px;
+      border-radius: 18px;
+      border: 3px solid var(--p);
+      background: #fff;
+      font-family: 'Nunito', sans-serif;
+      font-size: 54px;
+      font-weight: 900;
+      color: var(--tx);
+      cursor: pointer;
+      transition: transform .15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cnt-btn:active  { transform: scale(.92); }
+    .cnt-btn.correct { background: linear-gradient(135deg, var(--t), #D4F5C0); border-color: #5AC888; }
+
+    .objs-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      padding: 8px;
+      max-width: 300px;
+    }
+
+    .obj-it {
+      font-size: 44px;
+      animation: popIn .4s ease both;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0) rotate(-20deg); opacity: 0; }
+      to   { transform: scale(1) rotate(0);      opacity: 1; }
+    }
+
+    /* ── Modo: Pontilhado ───────────────────────────────── */
+    #dotdot-wrap {
+      position: relative;
+      width: 280px;
+      height: 330px;
+    }
+
+    .dot-pt {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--p);
+      border: 3px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+      transition: background .2s, transform .15s;
+      z-index: 5;
+      box-shadow: 0 2px 8px rgba(200, 159, 232, .4);
+    }
+
+    .dot-pt.done   { background: var(--g); }
+    .dot-pt:active { transform: translate(-50%, -50%) scale(.88); }
+
+    /* ── Modo: Arrastar ─────────────────────────────────── */
+    #drag-zone {
+      width: 100%;
+      position: relative;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .drag-item {
+      width: 100px;
+      height: 120px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--p), var(--s));
+      color: #fff;
+      font-family: 'Nunito', sans-serif;
+      font-size: 72px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      box-shadow: 0 6px 20px rgba(200, 159, 232, .5);
+      position: absolute;
+      touch-action: none;
+      z-index: 20;
+      transition: transform .15s;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .drag-item.dragging {
+      cursor: grabbing;
+      transform: translateX(-50%) scale(1.1);
+      box-shadow: 0 12px 30px rgba(200, 159, 232, .7);
+    }
+
+    .houses-row {
+      position: absolute;
+      bottom: 10px;
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+      padding: 0 10px;
+    }
+
+    .house {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .h-roof {
+      width: 0;
+      height: 0;
+      border-left:   44px solid transparent;
+      border-right:  44px solid transparent;
+      border-bottom: 32px solid var(--p);
+    }
+
+    .h-body {
+      width: 80px;
+      height: 78px;
+      background: linear-gradient(135deg, #EDD5FF, #FFD5EE);
+      border-radius: 0 0 12px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 44px;
+      font-weight: 900;
+      color: var(--tx);
+      border: 3px solid var(--p);
+      font-family: 'Nunito', sans-serif;
+      transition: border-color .2s, background .2s;
+    }
+
+    .house.hover .h-body {
+      border-color: var(--g);
+      background: linear-gradient(135deg, #FFF3CC, #FFE5A0);
+    }
+
+    /* ── Modo: Traçar ───────────────────────────────────── */
+    #trace-canvas {
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: 0 4px 20px rgba(200, 159, 232, .3);
+      touch-action: none;
+      cursor: crosshair;
+      display: block;
+    }
+
+    /* ── Tela: Celebração ───────────────────────────────── */
+    .celebrate-num {
+      font-size: 120px;
+      font-weight: 900;
+      color: var(--tx);
+      animation: bounceBig .6s ease;
+    }
+
+    @keyframes bounceBig {
+      0%   { transform: scale(0);   }
+      60%  { transform: scale(1.2); }
+      100% { transform: scale(1);   }
+    }
+
+    /* ── Tela: Número desbloqueado ──────────────────────── */
+    .unlocked-num {
+      font-size: 150px;
+      font-weight: 900;
+      color: var(--tx);
+      animation: pulseGlow 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% {
+        text-shadow: 0 0 20px var(--p), 4px 4px 0 rgba(200, 159, 232, .4);
+        transform: scale(1);
+      }
+      50% {
+        text-shadow: 0 0 40px var(--s), 4px 4px 0 rgba(255, 184, 217, .6);
+        transform: scale(1.06);
+      }
+    }
+
+    /* ── Animações de feedback ──────────────────────────── */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0);   }
+      20%      { transform: translateX(-8px); }
+      40%      { transform: translateX(8px);  }
+      60%      { transform: translateX(-5px); }
+      80%      { transform: translateX(5px);  }
+    }
+
+    .shake  { animation: shake .4s ease; }
+
+    @keyframes bounce {
+      0%, 100% { transform: scale(1);   }
+      50%      { transform: scale(1.2); }
+    }
+
+    .bounce { animation: bounce .5s ease; }
+
+    /* ── Confete ────────────────────────────────────────── */
+    .confetti-pc {
+      position: fixed;
+      pointer-events: none;
+      z-index: 200;
+      animation: confFall linear forwards;
+    }
+
+    @keyframes confFall {
+      0%   { transform: translateY(-20px) rotate(0);    opacity: 1;  }
+      100% { transform: translateY(110vh) rotate(720deg); opacity: .2; }
+    }
+
+    /* ── Unicórnio guia ─────────────────────────────────── */
+    #uni-guide {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      width: 140px;
+      z-index: 50;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    #speech {
+      position: fixed;
+      bottom: 130px;
+      right: 148px;
+      background: #fff;
+      border: 3px solid var(--p);
+      border-radius: 18px 18px 4px 18px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--tx);
+      max-width: 190px;
+      text-align: right;
+      box-shadow: 0 4px 12px rgba(200, 159, 232, .3);
+      animation: bubIn .3s ease;
+      line-height: 1.4;
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    @keyframes bubIn {
+      from { transform: scale(.8); opacity: 0; }
+      to   { transform: scale(1);  opacity: 1; }
+    }
+
+    .uni-img {
+      animation: sway 3s ease-in-out infinite;
+      width: 130px;
+      height: 130px;
+    }
+
+    @keyframes sway {
+      0%, 100% { transform: rotate(-4deg); }
+      50%      { transform: rotate(4deg);  }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Partículas decorativas -->
+  <div id="particles"></div>
+
+  <!-- Container principal -->
+  <div id="game">
+
+    <!-- HUD fixo no topo -->
+    <div id="hud">
+      <div class="stars-d" id="stars-d">☆☆☆</div>
+      <div class="prog-wrap"><div id="prog-fill"></div></div>
+      <div class="hearts-d" id="hearts-d">❤️❤️❤️</div>
+    </div>
+
+    <!-- Tela: Boas-vindas -->
+    <div class="screen active" id="s-welcome">
+      <div class="title-big">Números<br>Mágicos ✨</div>
+      <div class="subtitle">Aprenda com a magia dos unicórnios!</div>
+      <button class="btn-main" onclick="startGame()">Jogar! 🦄</button>
+    </div>
+
+    <!-- Tela: Atividade (conteúdo gerado por JS) -->
+    <div class="screen" id="s-activity">
+      <button class="btn-back" onclick="showWelcome()">← Voltar</button>
+      <div id="act-area"></div>
+    </div>
+
+    <!-- Tela: Celebração de acerto -->
+    <div class="screen" id="s-celebrate">
+      <div class="celebrate-num" id="cel-num">6</div>
+      <div class="sec-title" id="cel-msg">Incrível!</div>
+      <button class="btn-main" onclick="nextActivity()">Continuar ✨</button>
+    </div>
+
+    <!-- Tela: Número aprendido / jogo completo -->
+    <div class="screen" id="s-unlocked">
+      <div class="sec-title">Você aprendeu o</div>
+      <div class="unlocked-num" id="unl-num">6</div>
+      <div class="sec-title" id="unl-msg">🎉 Parabéns! Uhuuu! 🎉</div>
+      <button class="btn-main" id="unl-btn" onclick="launchActivity()">Continuar! ✨</button>
+    </div>
+
+  </div><!-- #game -->
+
+  <!-- Balão de fala do unicórnio -->
+  <div id="speech">Bem-vinda! Vamos aprender! 🌟</div>
+
+  <!-- Unicórnio guia (SVG flat pastel) -->
+  <div id="uni-guide">
+    <svg class="uni-img" viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg">
+      <!-- Corpo -->
+      <ellipse cx="65" cy="85" rx="38" ry="28" fill="#FFD5EE"/>
+      <!-- Pernas -->
+      <rect x="40" y="106" width="11" height="22" rx="5" fill="#FFD5EE"/>
+      <rect x="55" y="108" width="11" height="20" rx="5" fill="#FFD5EE"/>
+      <rect x="68" y="108" width="11" height="20" rx="5" fill="#FFD5EE"/>
+      <rect x="83" y="106" width="11" height="22" rx="5" fill="#FFD5EE"/>
+      <!-- Cascos -->
+      <rect x="40" y="122" width="11" height="7" rx="3" fill="#C89FE8"/>
+      <rect x="55" y="122" width="11" height="7" rx="3" fill="#C89FE8"/>
+      <rect x="68" y="122" width="11" height="7" rx="3" fill="#C89FE8"/>
+      <rect x="83" y="122" width="11" height="7" rx="3" fill="#C89FE8"/>
+      <!-- Pescoço e cabeça -->
+      <ellipse cx="84" cy="67" rx="17" ry="21" fill="#FFD5EE"/>
+      <ellipse cx="96" cy="46" rx="19" ry="17" fill="#FFD5EE"/>
+      <!-- Chifre -->
+      <polygon points="104,20 110,38 94,33" fill="#FFD700"/>
+      <!-- Olho -->
+      <circle cx="102" cy="43" r="4.5" fill="white"/>
+      <circle cx="103" cy="43" r="2.8"  fill="#4A2880"/>
+      <circle cx="103.5" cy="42" r="1.2" fill="white"/>
+      <!-- Narina -->
+      <circle cx="108" cy="48" r="2" fill="#FFB8D9"/>
+      <!-- Crina -->
+      <path d="M78,32 Q70,22 76,11 Q80,20 78,32Z" fill="#C89FE8"/>
+      <path d="M84,29 Q79,17 87,8  Q90,18 84,29Z" fill="#FFB8D9"/>
+      <path d="M89,30 Q87,20 95,15 Q94,25 89,30Z" fill="#B8F0DC"/>
+      <!-- Rabo -->
+      <path d="M30,78 Q16,70 20,85 Q22,96 33,90 Q20,100 28,110"
+            stroke="#C89FE8" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M27,75 Q10,72 14,87 Q16,97 27,92"
+            stroke="#FFB8D9" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <!-- Estrela decorativa -->
+      <text x="60" y="84" font-size="13" text-anchor="middle" fill="#FFD700">✦</text>
+    </svg>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════
+    // ESTADO DO JOGO
+    // ═══════════════════════════════════════════════════════
+
+    const game = {
+      currentNumber:   null,
+      lastNumber:      null,
+      activitiesPerNum: { 6: 0, 7: 0, 9: 0 },
+      lastMode:        null,
+      errors:          0,
+      unlocked:        { 6: false, 7: false, 9: false },
+      cleanups:        [],
+    };
+
+    const MODES   = ['trace', 'dotdot', 'recognize', 'drag', 'count'];
+
+    const PRAISE  = [
+      'Uhuuu! Você acertou! 🎉',
+      'Incrível! 🌟',
+      'Que inteligente! ✨',
+      'Parabéns! 💫',
+      'Demais! 🌈',
+    ];
+
+    const RETRY   = [
+      'Quase! Tente de novo! 💪',
+      'Você consegue! 🌈',
+      'Continue tentando! ⭐',
+    ];
+
+    const GUIDE_MSG = {
+      trace:     'Passe o dedo pelos pontinhos!',
+      dotdot:    'Clique nos pontinhos em ordem!',
+      recognize: 'Ache o número igual! 👇',
+      drag:      'Arraste para a casinha certa!',
+      count:     'Quantos você vê? Escolha!',
+    };
+
+    // ═══════════════════════════════════════════════════════
+    // NAVEGAÇÃO ENTRE TELAS
+    // ═══════════════════════════════════════════════════════
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function showWelcome() {
+      cleanupListeners();
+      showScreen('s-welcome');
+    }
+
+    function startGame() {
+      game.activitiesPerNum = { 6: 0, 7: 0, 9: 0 };
+      game.unlocked         = { 6: false, 7: false, 9: false };
+      game.lastMode         = null;
+      game.lastNumber       = null;
+      game.errors           = 0;
+      launchActivity();
+    }
+
+    function resetGame() {
+      startGame();
+    }
+
+    function nextActivity() {
+      game.activitiesPerNum[game.currentNumber]++;
+      updateHUD();
+
+      if (game.activitiesPerNum[game.currentNumber] >= 3) {
+        game.unlocked[game.currentNumber] = true;
+        document.getElementById('unl-num').textContent = game.currentNumber;
+        launchConfetti(200);
+
+        const allDone = [6, 7, 9].every(n => game.unlocked[n]);
+        if (allDone) {
+          document.getElementById('unl-msg').textContent = '🎉 Você aprendeu tudo! Incrível! 🎉';
+          document.getElementById('unl-btn').textContent = 'Jogar de novo! 🌟';
+          document.getElementById('unl-btn').onclick = resetGame;
+          setSpeech('Parabéns! Você aprendeu todos os números! Incrível!');
+        } else {
+          document.getElementById('unl-msg').textContent = '🎉 Parabéns! Uhuuu! 🎉';
+          document.getElementById('unl-btn').textContent = 'Continuar! ✨';
+          document.getElementById('unl-btn').onclick = launchActivity;
+          setSpeech('Você aprendeu o ' + game.currentNumber + '!');
+        }
+        showScreen('s-unlocked');
+      } else {
+        launchActivity();
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // LANÇAMENTO DE ATIVIDADE
+    // ═══════════════════════════════════════════════════════
+
+    function launchActivity() {
+      cleanupListeners();
+      game.errors = 0;
+
+      // Sorteia número com atividades restantes, diferente do anterior
+      const numsLeft = [6, 7, 9].filter(n => game.activitiesPerNum[n] < 3);
+      const numCands = numsLeft.filter(n => n !== game.lastNumber);
+      game.currentNumber = (numCands.length ? numCands : numsLeft)
+        [Math.floor(Math.random() * (numCands.length || numsLeft.length))];
+      game.lastNumber = game.currentNumber;
+
+      // Sorteia modo diferente do anterior
+      const available = MODES.filter(m => m !== game.lastMode);
+      const mode = available[Math.floor(Math.random() * available.length)];
+      game.lastMode = mode;
+
+      showScreen('s-activity');
+      updateHUD();
+      setSpeech(GUIDE_MSG[mode]);
+
+      const area = document.getElementById('act-area');
+      area.innerHTML = '';
+
+      const initFn = { trace: initTrace, dotdot: initDotDot, recognize: initRecognize, drag: initDrag, count: initCount };
+      initFn[mode](area);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // HUD
+    // ═══════════════════════════════════════════════════════
+
+    function updateHUD() {
+      const starsEl  = document.getElementById('stars-d');
+      const heartsEl = document.getElementById('hearts-d');
+      const progEl   = document.getElementById('prog-fill');
+
+      // 1 estrela por número concluído (máx 3)
+      const mastered = [6, 7, 9].filter(n => game.unlocked[n]).length;
+      starsEl.textContent = '⭐'.repeat(mastered) + '☆'.repeat(3 - mastered);
+
+      heartsEl.textContent = '';
+      const heartsLeft = Math.max(0, 3 - game.errors);
+      for (let i = 0; i < 3; i++) {
+        heartsEl.textContent += i < heartsLeft ? '❤️' : '🤍';
+      }
+
+      // Progresso total: soma de atividades feitas nos 3 números (0–9)
+      const total = [6, 7, 9].reduce((s, n) => s + game.activitiesPerNum[n], 0);
+      progEl.style.width = (total / 9 * 100) + '%';
+    }
+
+    // Cache da voz feminina pt-BR para não buscar toda vez
+    let _femaleVoice = null;
+
+    function pickFemaleVoice() {
+      if (_femaleVoice) return _femaleVoice;
+      const voices = speechSynthesis.getVoices();
+      if (!voices.length) return null;
+      // Prioridade: pt-BR feminina > pt-BR qualquer > pt feminina > qualquer pt
+      const ptBR = voices.filter(v => v.lang === 'pt-BR');
+      const ptAny = voices.filter(v => v.lang.startsWith('pt'));
+      const femaleKeywords = /female|feminino|woman|francisca|vitoria|vitória|camila|luciana|leila|ana|beatriz/i;
+      const best = [
+        ptBR.find(v => femaleKeywords.test(v.name)),
+        ptBR[0],
+        ptAny.find(v => femaleKeywords.test(v.name)),
+        ptAny[0],
+      ].find(Boolean);
+      _femaleVoice = best || null;
+      return _femaleVoice;
+    }
+
+    function speak(text) {
+      if (!window.speechSynthesis) return;
+      const clean = text.replace(/\p{Emoji}/gu, '').trim();
+      if (!clean) return;
+      speechSynthesis.cancel();
+      const utt   = new SpeechSynthesisUtterance(clean);
+      utt.lang    = 'pt-BR';
+      utt.rate    = 0.92;   // levemente mais lento — clara para criança
+      utt.pitch   = 1.45;   // bem agudo — voz animada e infantil
+      utt.volume  = 1.0;
+      const voice = pickFemaleVoice();
+      if (voice) utt.voice = voice;
+      speechSynthesis.speak(utt);
+    }
+
+    // Pré-carrega vozes assim que o navegador as disponibilizar
+    if (window.speechSynthesis) {
+      speechSynthesis.getVoices(); // dispara o carregamento
+      speechSynthesis.onvoiceschanged = () => { _femaleVoice = null; pickFemaleVoice(); };
+    }
+
+    function setSpeech(msg) {
+      const el = document.getElementById('speech');
+      el.style.animation = 'none';
+      el.offsetHeight;              // força reflow para reiniciar animação
+      el.style.animation = '';
+      el.textContent = msg;
+      speak(msg);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // FEEDBACK: ACERTO E ERRO
+    // ═══════════════════════════════════════════════════════
+
+    function onCorrect() {
+      game.errors = 0;
+      updateHUD();
+
+      const msg = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+      document.getElementById('cel-num').textContent = game.currentNumber;
+      document.getElementById('cel-msg').textContent = msg;
+      setSpeech(msg);
+      launchConfetti(55);
+      showScreen('s-celebrate');
+    }
+
+    function onWrong(el) {
+      game.errors++;
+      updateHUD();
+      animShake(el);
+      setSpeech(RETRY[Math.floor(Math.random() * RETRY.length)]);
+      if (game.errors >= 3) autoHint();
+    }
+
+    function animShake(el) {
+      el.classList.remove('shake');
+      el.offsetHeight;
+      el.classList.add('shake');
+      setTimeout(() => el.classList.remove('shake'), 400);
+    }
+
+    function autoHint() {
+      // Destaca a resposta correta nos modos de múltipla escolha
+      document.querySelectorAll('.opt-btn, .cnt-btn').forEach(btn => {
+        if (parseInt(btn.textContent) === game.currentNumber) {
+          btn.style.background    = 'linear-gradient(135deg, #B8F0DC, #D4F5C0)';
+          btn.style.borderColor   = '#5AC888';
+          btn.classList.add('bounce');
+        }
+      });
+      // Destaca a casinha correta no modo arrastar
+      document.querySelectorAll('.house').forEach(house => {
+        if (parseInt(house.dataset.num) === game.currentNumber) {
+          house.classList.add('hover');
+        }
+      });
+      setTimeout(onCorrect, 1800);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // MODO 1 — TRAÇAR
+    // ═══════════════════════════════════════════════════════
+
+    // Pontos de controle do caminho de cada número no canvas 280×330
+    // Cada número é um array de partes estruturais.
+    // Cada parte é validada independentemente: ≥65% de cobertura cada.
+    const TRACE_PATHS = {
+      6: [
+        // Parte A: arco externo (gancho do 6, de cima até a junção com o círculo)
+        [[195,52],[158,28],[108,22],[63,48],[38,98],[32,158],[42,218],
+         [82,266],[145,284],[208,272],[248,232],[258,178],[240,130],[192,108]],
+        // Parte B: círculo interno (pontos curtos para boa cobertura)
+        [[192,108],[162,104],[130,110],[104,130],[90,158],
+         [86,190],[98,222],[128,244],[162,250],[196,242],
+         [220,216],[226,182],[216,150],[196,128],[168,112],[145,106]],
+      ],
+      7: [
+        // Parte única: traço do 7
+        [[52,45],[242,45],[232,70],[182,152],[138,238],[110,315]],
+      ],
+      9: [
+        // Parte A: círculo (horário, da junção superior-direita voltando a ela)
+        [[255,108],[215,38],[152,22],[88,40],[42,98],[35,162],
+         [52,225],[110,268],[168,278],[225,260],[260,208],[262,152]],
+        // Parte B: rabo (perninha reta para baixo)
+        [[262,152],[255,315]],
+      ],
+    };
+
+    function initTrace(area) {
+      addInstr(area, 'Passe o dedo pelos pontinhos em ordem!');
+
+      const canvas  = document.createElement('canvas');
+      canvas.id     = 'trace-canvas';
+      canvas.width  = 280;
+      canvas.height = 330;
+      area.appendChild(canvas);
+
+      const ctx    = canvas.getContext('2d');
+      const parts  = TRACE_PATHS[game.currentNumber];
+      const allPts = parts.flat();
+
+      // Gera 9 waypoints uniformemente espaçados ao longo do caminho completo
+      const N_WP  = 9;
+      const dense = samplePath(allPts, 4);       // amostragem densa (1pt a cada 4px)
+      const gap   = Math.floor((dense.length - 1) / (N_WP - 1));
+      const wps   = Array.from({ length: N_WP - 1 }, (_, i) => dense[i * gap]);
+      wps.push(dense[dense.length - 1]);          // último ponto = fim real do número
+
+      let target   = 0;       // índice do próximo waypoint a tocar
+      let drawing  = false;
+      let finished = false;
+      const trail  = [];      // rastro do dedo para redesenho
+
+      const HIT_SQ = 40 * 40;  // raio de captura de 40px
+
+      // ── Redesenha canvas completo ────────────────────────────
+      function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Caminho guia: fundo largo translúcido + linha pontilhada
+        ctx.save();
+        ctx.strokeStyle = 'rgba(200,159,232,0.20)';
+        ctx.lineWidth   = 36;
+        ctx.lineCap     = 'round';
+        ctx.lineJoin    = 'round';
+        drawSmoothPath(ctx, allPts);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(74,40,128,0.18)';
+        ctx.lineWidth   = 3;
+        ctx.setLineDash([7, 11]);
+        drawSmoothPath(ctx, allPts);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+
+        // Rastro rosado do dedo
+        if (trail.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255,184,217,0.75)';
+          ctx.lineWidth   = 16;
+          ctx.lineCap     = 'round';
+          ctx.lineJoin    = 'round';
+          ctx.beginPath();
+          ctx.moveTo(trail[0].x, trail[0].y);
+          for (let i = 1; i < trail.length; i++) ctx.lineTo(trail[i].x, trail[i].y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Waypoints são invisíveis — a detecção acontece por baixo dos panos
+      }
+
+      render();
+
+      function getCanvasPos(e) {
+        const rect   = canvas.getBoundingClientRect();
+        const scaleX = canvas.width  / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const src    = e.touches ? e.touches[0] : e;
+        return {
+          x: (src.clientX - rect.left) * scaleX,
+          y: (src.clientY - rect.top)  * scaleY,
+        };
+      }
+
+      function handlePos(x, y) {
+        if (finished) return;
+        trail.push({ x, y });
+        const wp = wps[target];
+        const dx = wp.x - x, dy = wp.y - y;
+        if (dx * dx + dy * dy <= HIT_SQ) {
+          target++;
+          if (target >= wps.length) {
+            finished = true;
+            render();
+            setTimeout(onCorrect, 400);
+            return;
+          }
+        }
+        render();
+      }
+
+      const onStart = e => { e.preventDefault(); drawing = true; const p = getCanvasPos(e); handlePos(p.x, p.y); };
+      const onMove  = e => { if (!drawing) return; e.preventDefault(); const p = getCanvasPos(e); handlePos(p.x, p.y); };
+      const onEnd   = () => { drawing = false; };
+
+      canvas.addEventListener('mousedown',  onStart);
+      canvas.addEventListener('mousemove',  onMove);
+      document.addEventListener('mouseup',  onEnd);
+      canvas.addEventListener('touchstart', onStart, { passive: false });
+      canvas.addEventListener('touchmove',  onMove,  { passive: false });
+      canvas.addEventListener('touchend',   onEnd);
+
+      game.cleanups.push(() => document.removeEventListener('mouseup', onEnd));
+    }
+
+    // Caminho suavizado por pontos médios (Chaikin simplificado)
+    function drawSmoothPath(ctx, pts) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 0; i < pts.length - 1; i++) {
+        const mx = (pts[i][0] + pts[i + 1][0]) / 2;
+        const my = (pts[i][1] + pts[i + 1][1]) / 2;
+        ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+      }
+      ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+    }
+
+    // Amostra pontos uniformes ao longo do caminho
+    function samplePath(pts, step) {
+      const samples = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x0, y0] = pts[i];
+        const [x1, y1] = pts[i + 1];
+        const dist  = Math.sqrt((x1 - x0) ** 2 + (y1 - y0) ** 2);
+        const steps = Math.max(1, Math.floor(dist / step));
+        for (let j = 0; j < steps; j++) {
+          const t = j / steps;
+          samples.push({ x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t });
+        }
+      }
+      samples.push({ x: pts[pts.length - 1][0], y: pts[pts.length - 1][1] });
+      return samples;
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // MODO 2 — PONTILHADO (dot-to-dot)
+    // ═══════════════════════════════════════════════════════
+
+    // Pontos numerados que formam cada número num espaço 280×330
+    const DOT_POINTS = {
+      6: [
+        [148,25],[82,48],[42,102],[35,168],[52,232],[118,278],
+        [188,272],[240,228],[248,170],[222,128],[172,108],[126,118],
+        [94,152],[86,192],[110,228],[160,242],[200,232],
+      ],
+      7: [
+        [50,40],[240,40],[228,68],[175,158],[132,248],[108,318],
+      ],
+      9: [
+        [255,108],           // 1: junção (início do círculo)
+        [215,38],[152,22],   // 2-3: topo direito → topo
+        [88,40],[42,98],     // 4-5: topo esquerdo → esquerda cima
+        [35,162],[52,225],   // 6-7: esquerda → esquerda baixo
+        [110,268],[168,278], // 8-9: baixo esquerdo → baixo centro
+        [225,260],[260,208], // 10-11: baixo direito → direita baixo
+        [262,152],           // 12: direita (próximo à junção, sem sobrepor)
+        [255,315],           // 13: fim do rabo
+      ],
+    };
+
+    function initDotDot(area) {
+      addInstr(area, 'Clique nos pontinhos em ordem!');
+
+      const wrap = document.createElement('div');
+      wrap.id = 'dotdot-wrap';
+      area.appendChild(wrap);
+
+      // SVG para as linhas de conexão
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('width',  '280');
+      svg.setAttribute('height', '330');
+      svg.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none;';
+      wrap.appendChild(svg);
+
+      const pts  = DOT_POINTS[game.currentNumber];
+      let nextIdx = 0;
+      const dotEls = [];
+
+      pts.forEach((pt, i) => {
+        const dot       = document.createElement('div');
+        dot.className   = 'dot-pt';
+        dot.style.left  = pt[0] + 'px';
+        dot.style.top   = pt[1] + 'px';
+        dot.textContent = i + 1;
+        dot.dataset.i   = i;
+        wrap.appendChild(dot);
+        dotEls.push(dot);
+
+        const handleTap = () => {
+          if (i !== nextIdx) { animShake(dot); return; }
+
+          dot.classList.add('done');
+
+          if (i > 0) {
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', pts[i - 1][0]);
+            line.setAttribute('y1', pts[i - 1][1]);
+            line.setAttribute('x2', pt[0]);
+            line.setAttribute('y2', pt[1]);
+            line.setAttribute('stroke',          '#C89FE8');
+            line.setAttribute('stroke-width',    '4');
+            line.setAttribute('stroke-linecap',  'round');
+            svg.appendChild(line);
+          }
+
+          nextIdx++;
+          if (nextIdx >= pts.length) setTimeout(onCorrect, 500);
+        };
+
+        dot.addEventListener('click',    handleTap);
+        dot.addEventListener('touchend', e => { e.preventDefault(); handleTap(); }, { passive: false });
+      });
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // MODO 3 — RECONHECER E CLICAR
+    // ═══════════════════════════════════════════════════════
+
+    function initRecognize(area) {
+      const opts = pickOptions(game.currentNumber);
+
+      // Cartão-modelo: mostra o número-alvo em destaque para a criança encontrar o igual
+      const model = document.createElement('div');
+      model.className = 'recognize-model';
+      model.textContent = game.currentNumber;
+      area.appendChild(model);
+
+      const arrow = document.createElement('div');
+      arrow.className = 'recognize-arrow';
+      arrow.textContent = '👇 Ache igual!';
+      area.appendChild(arrow);
+
+      const grid = document.createElement('div');
+      grid.className = 'opts-grid';
+      area.appendChild(grid);
+
+      opts.forEach(num => {
+        const btn       = document.createElement('button');
+        btn.className   = 'opt-btn';
+        btn.textContent = num;
+        btn.onclick = () => {
+          if (num === game.currentNumber) {
+            btn.classList.add('correct', 'bounce');
+            setTimeout(onCorrect, 600);
+          } else {
+            onWrong(btn);
+          }
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // MODO 4 — ARRASTAR ATÉ A CASINHA
+    // ═══════════════════════════════════════════════════════
+
+    function initDrag(area) {
+      addInstr(area, 'Arraste para a casinha certa!');
+
+      const zone = document.createElement('div');
+      zone.id = 'drag-zone';
+      area.appendChild(zone);
+
+      // Item arrastável
+      const item       = document.createElement('div');
+      item.className   = 'drag-item';
+      item.textContent = game.currentNumber;
+      zone.appendChild(item);
+
+      // Casinhas
+      const housesRow = document.createElement('div');
+      housesRow.className = 'houses-row';
+      zone.appendChild(housesRow);
+
+      const houseNums = pickOptions(game.currentNumber);
+      const houseEls  = [];
+
+      houseNums.forEach(num => {
+        const house    = document.createElement('div');
+        house.className  = 'house';
+        house.dataset.num = num;
+
+        const roof = document.createElement('div');
+        roof.className = 'h-roof';
+
+        const body       = document.createElement('div');
+        body.className   = 'h-body';
+        body.textContent = num;
+
+        house.appendChild(roof);
+        house.appendChild(body);
+        housesRow.appendChild(house);
+        houseEls.push(house);
+      });
+
+      // Estado do drag
+      let isDragging = false;
+      let offsetX = 0, offsetY = 0;
+      let startLeft = 0, startTop = 0;
+
+      function getEventPos(e) {
+        const src = e.touches ? e.touches[0] : e;
+        return { x: src.clientX, y: src.clientY };
+      }
+
+      function onDragStart(e) {
+        e.preventDefault();
+        isDragging = true;
+        item.classList.add('dragging');
+
+        const pos  = getEventPos(e);
+        const rect = item.getBoundingClientRect();
+
+        offsetX   = pos.x - rect.left - rect.width  / 2;
+        offsetY   = pos.y - rect.top  - rect.height / 2;
+        startLeft = rect.left;
+        startTop  = rect.top;
+
+        item.style.position  = 'fixed';
+        item.style.left      = rect.left + 'px';
+        item.style.top       = rect.top  + 'px';
+        item.style.transform = 'scale(1.1)';
+        item.style.zIndex    = '999';
+        document.body.appendChild(item);
+      }
+
+      function onDragMove(e) {
+        if (!isDragging) return;
+        e.preventDefault();
+
+        const pos  = getEventPos(e);
+        const newX = pos.x - offsetX - 50;
+        const newY = pos.y - offsetY - 60;
+
+        item.style.left = newX + 'px';
+        item.style.top  = newY + 'px';
+
+        houseEls.forEach(house => {
+          const r   = house.getBoundingClientRect();
+          const cx  = newX + 50;
+          const cy  = newY + 60;
+          house.classList.toggle('hover', cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom);
+        });
+      }
+
+      function onDragEnd() {
+        if (!isDragging) return;
+        isDragging = false;
+        item.classList.remove('dragging');
+        item.style.zIndex = '';
+        houseEls.forEach(h => h.classList.remove('hover'));
+
+        // Detecta casinha sob o item
+        const rect = item.getBoundingClientRect();
+        const cx   = rect.left + 50;
+        const cy   = rect.top  + 60;
+        let hitHouse = null;
+        houseEls.forEach(house => {
+          const r = house.getBoundingClientRect();
+          if (cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) {
+            hitHouse = house;
+          }
+        });
+
+        const returnItem = () => {
+          item.style.transition = 'left .4s, top .4s';
+          item.style.left = startLeft + 'px';
+          item.style.top  = startTop  + 'px';
+          setTimeout(() => {
+            item.style.transition = '';
+            item.style.transform  = 'translateX(-50%)';
+            item.style.position   = '';
+            item.style.left       = '';
+            item.style.top        = '';
+            try { document.body.removeChild(item); } catch (_) {}
+            zone.insertBefore(item, housesRow);
+          }, 420);
+        };
+
+        if (hitHouse && parseInt(hitHouse.dataset.num) === game.currentNumber) {
+          item.style.transition = '';
+          item.style.transform  = '';
+          document.body.removeChild(item);
+          zone.insertBefore(item, housesRow);
+          item.style.position = '';
+          item.style.left     = '';
+          item.style.top      = '';
+          onCorrect();
+        } else {
+          returnItem();
+          if (hitHouse) onWrong(hitHouse.querySelector('.h-body'));
+        }
+      }
+
+      item.addEventListener('mousedown',        onDragStart);
+      item.addEventListener('touchstart',       onDragStart, { passive: false });
+      document.addEventListener('mousemove',    onDragMove);
+      document.addEventListener('touchmove',    onDragMove,  { passive: false });
+      document.addEventListener('mouseup',      onDragEnd);
+      document.addEventListener('touchend',     onDragEnd);
+
+      game.cleanups.push(() => {
+        document.removeEventListener('mousemove', onDragMove);
+        document.removeEventListener('touchmove', onDragMove);
+        document.removeEventListener('mouseup',   onDragEnd);
+        document.removeEventListener('touchend',  onDragEnd);
+        if (item.parentNode === document.body) {
+          try { document.body.removeChild(item); } catch (_) {}
+        }
+      });
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // MODO 5 — CONTAR OBJETOS
+    // ═══════════════════════════════════════════════════════
+
+    const COUNT_EMOJIS = { 6: '🦄', 7: '⭐', 9: '🌸' };
+    const COUNT_NAMES  = { 6: 'unicórnios', 7: 'estrelinhas', 9: 'flores' };
+
+    function initCount(area) {
+      const n = game.currentNumber;
+      addInstr(area, 'Quantos ' + COUNT_NAMES[n] + ' você vê?');
+
+      // Grade de objetos com animação escalonada
+      const grid = document.createElement('div');
+      grid.className = 'objs-grid';
+      for (let i = 0; i < n; i++) {
+        const span               = document.createElement('span');
+        span.className           = 'obj-it';
+        span.textContent         = COUNT_EMOJIS[n];
+        span.style.animationDelay = (i * 0.08) + 's';
+        grid.appendChild(span);
+      }
+      area.appendChild(grid);
+
+      // Botões de resposta
+      const opts = pickOptions(n);
+      const row  = document.createElement('div');
+      row.className = 'count-opts';
+
+      opts.forEach(num => {
+        const btn       = document.createElement('button');
+        btn.className   = 'cnt-btn';
+        btn.textContent = num;
+        btn.onclick = () => {
+          if (num === n) {
+            btn.classList.add('correct', 'bounce');
+            setTimeout(onCorrect, 600);
+          } else {
+            onWrong(btn);
+          }
+        };
+        row.appendChild(btn);
+      });
+      area.appendChild(row);
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // UTILITÁRIOS
+    // ═══════════════════════════════════════════════════════
+
+    // Retorna [correto, distrator1, distrator2] em ordem aleatória
+    function pickOptions(correct) {
+      const pool = [5, 6, 7, 8, 9].filter(x => x !== correct);
+      shuffle(pool);
+      return shuffle([correct, pool[0], pool[1]]);
+    }
+
+    function addInstr(area, text) {
+      const el       = document.createElement('div');
+      el.className   = 'instr';
+      el.textContent = text;
+      area.appendChild(el);
+      speak(text);
+    }
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // Remove listeners globais registrados pela atividade anterior
+    function cleanupListeners() {
+      game.cleanups.forEach(fn => fn());
+      game.cleanups = [];
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // CONFETE
+    // ═══════════════════════════════════════════════════════
+
+    function launchConfetti(count) {
+      const colors = ['#C89FE8', '#FFB8D9', '#B8F0DC', '#FFD700', '#FF8FAB', '#A8E6CF'];
+      for (let i = 0; i < count; i++) {
+        const piece            = document.createElement('div');
+        piece.className        = 'confetti-pc';
+        piece.style.left       = Math.random() * 100 + 'vw';
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        const size             = 8 + Math.random() * 12;
+        piece.style.width      = size + 'px';
+        piece.style.height     = size + 'px';
+        piece.style.borderRadius     = Math.random() > .5 ? '50%' : '3px';
+        piece.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+        piece.style.animationDelay   = (Math.random() * .6) + 's';
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 3500);
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════
+    // PARTÍCULAS DE FUNDO
+    // ═══════════════════════════════════════════════════════
+
+    (function initParticles() {
+      const wrap   = document.getElementById('particles');
+      const colors = ['#C89FE8', '#FFB8D9', '#B8F0DC', '#FFD700'];
+
+      for (let i = 0; i < 22; i++) {
+        const el = document.createElement('div');
+        el.className = 'par';
+        const size   = 5 + Math.random() * 14;
+        Object.assign(el.style, {
+          width:             size + 'px',
+          height:            size + 'px',
+          background:        colors[Math.floor(Math.random() * colors.length)],
+          left:              Math.random() * 100 + '%',
+          animationDuration: (9 + Math.random() * 16) + 's',
+          animationDelay:    (Math.random() * 12) + 's',
+          opacity:           '.28',
+        });
+        wrap.appendChild(el);
+      }
+    })();
+  </script>
+
+</body>
+</html>
